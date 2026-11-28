@@ -8,6 +8,7 @@ pub fn main(init: std.process.Init) !void {
     const allocator = init.arena.allocator();
     const io = init.io;
     const args = try init.minimal.args.toSlice(allocator);
+    const envp = init.minimal.environ.block.slice.ptr;
 
     const PR_SET_KEEPCAPS: c_int = 8;
     const PR_CAP_AMBIENT: c_int = 47;
@@ -24,18 +25,18 @@ pub fn main(init: std.process.Init) !void {
     _ = std.os.linux.prctl(PR_CAP_AMBIENT, PR_CAP_AMB_RAISE, CAP_NET_ADMIN, zero, zero);
 
     if (args.len == 3) {
-        return nspawn(args[1], args[2]);
+        return nspawn(args[1], args[2], envp);
     }
 
     if (args.len == 2) {
-        return nsenter(allocator, io, args[1]);
+        return nsenter(allocator, io, args[1], envp);
     }
 
     std.log.err("Usage: {s} <machine-name> [<module>]\n", .{args[0]});
     return error.MissingArgument;
 }
 
-pub fn nspawn(machine: []const u8, module: []const u8) !void {
+pub fn nspawn(machine: []const u8, module: []const u8, envp: [*:null]const ?[*:0]const u8) !void {
     var machine_buf: [256]u8 = undefined;
     var module_buf: [256]u8 = undefined;
     const machine_arg = try std.fmt.bufPrintSentinel(&machine_buf, "--machine={s}", .{machine}, 0);
@@ -60,13 +61,13 @@ pub fn nspawn(machine: []const u8, module: []const u8) !void {
         argv_ptrs[i] = arg.ptr;
     }
 
-    _ = std.os.linux.execve(cmd_argv[0].ptr, &argv_ptrs, @ptrCast(std.c.environ));
+    _ = std.os.linux.execve(cmd_argv[0].ptr, &argv_ptrs, envp);
 
     std.log.err("Execution failed with errno: {}\n", .{std.c._errno().*});
     return error.ExecutionFailed;
 }
 
-pub fn nsenter(allocator: std.mem.Allocator, io: std.Io, machine: []const u8) !void {
+pub fn nsenter(allocator: std.mem.Allocator, io: std.Io, machine: []const u8, envp: [*:null]const ?[*:0]const u8) !void {
 
     // 1. Run `machinectl` to get the Leader PID
     const res = try std.process.run(allocator, io, .{
@@ -106,7 +107,7 @@ pub fn nsenter(allocator: std.mem.Allocator, io: std.Io, machine: []const u8) !v
     }
 
     // 4. Execute
-    _ = std.c.execve(cmd_argv[0].ptr, &argv_ptrs, @ptrCast(std.c.environ));
+    _ = std.c.execve(cmd_argv[0].ptr, &argv_ptrs, envp);
 
     // execve only returns if an error occurred
     std.log.err("Execution failed with errno: {}\n", .{std.c._errno().*});
