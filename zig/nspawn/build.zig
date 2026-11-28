@@ -14,3 +14,5 @@ pub fn build(b: *std.Build) void {
     const exe = b.addExecutable(.{ .name = "nspawn", .root_module = nspawn, .use_llvm = true });
     b.installArtifact(exe);
 }
+
+// zig build -Dtarget=x86_64-linux-gnu
