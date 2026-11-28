@@ -60,10 +60,11 @@ pub fn nspawn(machine: []const u8, module: []const u8, envp: [*:null]const ?[*:0
     for (cmd_argv, 0..) |arg, i| {
         argv_ptrs[i] = arg.ptr;
     }
+    argv_ptrs[cmd_argv.len] = null;
 
-    _ = std.os.linux.execve(cmd_argv[0].ptr, &argv_ptrs, envp);
+    const rc = std.os.linux.execve(cmd_argv[0].ptr, &argv_ptrs, envp);
 
-    std.log.err("Execution failed with errno: {}\n", .{std.c._errno().*});
+    std.log.err("Execution failed with errno: {}\n", .{std.os.linux.errno(rc)});
     return error.ExecutionFailed;
 }
 
@@ -105,12 +106,13 @@ pub fn nsenter(allocator: std.mem.Allocator, io: std.Io, machine: []const u8, en
     for (cmd_argv, 0..) |arg, i| {
         argv_ptrs[i] = arg.ptr;
     }
+    argv_ptrs[cmd_argv.len] = null;
 
     // 4. Execute
-    _ = std.c.execve(cmd_argv[0].ptr, &argv_ptrs, envp);
+    const rc = std.os.linux.execve(cmd_argv[0].ptr, &argv_ptrs, envp);
 
     // execve only returns if an error occurred
-    std.log.err("Execution failed with errno: {}\n", .{std.c._errno().*});
+    std.log.err("Execution failed with errno: {}\n", .{std.os.linux.errno(rc)});
     return error.ExecveFailed;
 }
 
