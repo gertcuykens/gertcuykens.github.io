@@ -95,6 +95,10 @@ pub fn nsenter(allocator: std.mem.Allocator, io: std.Io, machine: []const u8, en
         "-t",
         pid_z,
         "-a",
+        "-S",
+        "1000",
+        "-G",
+        "1000",
     };
 
     // Convert slices to C-compatible null-terminated pointer array
