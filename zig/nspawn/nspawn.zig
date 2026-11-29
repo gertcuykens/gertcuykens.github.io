@@ -1,7 +1,3 @@
-// setcap cap_sys_admin,cap_net_admin+eip /usr/local/bin/nspawm
-// getcap /usr/local/bin/nspawm
-// chmod 4755
-
 const std = @import("std");
 
 pub fn main(init: std.process.Init) !void {
