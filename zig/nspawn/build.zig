@@ -18,4 +18,4 @@ pub fn build(b: *std.Build) void {
 // zig build -Dtarget=x86_64-linux-gnu
 // setcap cap_sys_admin,cap_net_admin+eip /usr/local/bin/nspawn
 // getcap /usr/local/bin/nspawn
-// chmod 4755
+// chmod 4755 /usr/local/bin/nspawn
