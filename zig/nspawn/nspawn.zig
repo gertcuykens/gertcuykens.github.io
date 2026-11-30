@@ -4,28 +4,22 @@ pub fn main(init: std.process.Init) !void {
     const allocator = init.arena.allocator();
     const io = init.io;
     const args = try init.minimal.args.toSlice(allocator);
-    const envp = init.minimal.environ.block.slice.ptr;
+    // const envp = init.minimal.environ.block.slice.ptr;
+    const envp = [_:null]?[*:0]const u8{
+        "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+    };
 
-    const PR_SET_KEEPCAPS: c_int = 8;
-    const PR_CAP_AMBIENT: c_int = 47;
-    const PR_CAP_AMB_RAISE: c_ulong = 2;
-    const CAP_SYS_ADMIN: c_ulong = 21;
-    const CAP_NET_ADMIN: c_ulong = 12;
-    const zero: c_ulong = 0;
-    const one: c_ulong = 1;
-
-    _ = std.os.linux.prctl(PR_SET_KEEPCAPS, one, zero, zero, zero);
-    _ = std.os.linux.setgid(0);
-    _ = std.os.linux.setuid(0);
-    _ = std.os.linux.prctl(PR_CAP_AMBIENT, PR_CAP_AMB_RAISE, CAP_SYS_ADMIN, zero, zero);
-    _ = std.os.linux.prctl(PR_CAP_AMBIENT, PR_CAP_AMB_RAISE, CAP_NET_ADMIN, zero, zero);
+    if (std.os.linux.setgid(0) != 0) return error.SetgidFailed;
+    if (std.os.linux.setuid(0) != 0) return error.SetuidFailed;
 
     if (args.len == 3) {
-        return nspawn(args[1], args[2], envp);
+        return nspawn(args[1], args[2], &envp);
     }
 
     if (args.len == 2) {
-        return nsenter(allocator, io, args[1], envp);
+        return nsenter(allocator, io, args[1], &envp);
     }
 
     std.log.err("Usage: {s} <machine-name> [<module>]\n", .{args[0]});
@@ -69,7 +63,7 @@ pub fn nsenter(allocator: std.mem.Allocator, io: std.Io, machine: []const u8, en
     // 1. Run `machinectl` to get the Leader PID
     const res = try std.process.run(allocator, io, .{
         .argv = &[_][]const u8{
-            "machinectl",
+            "/usr/bin/machinectl",
             "show",
             machine,
             "-p",
@@ -138,3 +132,21 @@ pub fn nsenter(allocator: std.mem.Allocator, io: std.Io, machine: []const u8, en
 // _ = prctl(47, PR_CAP_AMB_RAISE, CAP_SYS_ADMIN, 0, 0);
 // _ = prctl(47, PR_CAP_AMB_RAISE, CAP_NET_ADMIN, 0, 0);
 // _ = std.c.execve(cmd_argv[0].ptr, &argv_ptrs, @ptrCast(std.c.environ));
+
+// ------------------------------------------------------------------------- //
+// const PR_SET_KEEPCAPS: c_int = 8;
+// const PR_CAP_AMBIENT: c_int = 47;
+// const PR_CAP_AMB_RAISE: c_ulong = 2;
+// const CAP_SYS_ADMIN: c_ulong = 21;
+// const CAP_NET_ADMIN: c_ulong = 12;
+// const zero: c_ulong = 0;
+// const one: c_ulong = 1;
+
+// _ = std.os.linux.prctl(PR_SET_KEEPCAPS, one, zero, zero, zero);
+// _ = std.os.linux.setgid(0);
+// _ = std.os.linux.setuid(0);
+// _ = std.os.linux.prctl(PR_CAP_AMBIENT, PR_CAP_AMB_RAISE, CAP_SYS_ADMIN, zero, zero);
+// _ = std.os.linux.prctl(PR_CAP_AMBIENT, PR_CAP_AMB_RAISE, CAP_NET_ADMIN, zero, zero);
+
+// setcap cap_sys_admin,cap_net_admin+eip /usr/local/bin/nspawn
+// getcap /usr/local/bin/nspawn
