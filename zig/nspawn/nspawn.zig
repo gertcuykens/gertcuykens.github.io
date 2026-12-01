@@ -9,6 +9,9 @@ pub fn main(init: std.process.Init) !void {
         "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
         "TERM=xterm-256color",
         "LANG=C.UTF-8",
+        // "HOME=/var/lib/odoo",
+        // "USER=odoo",
+        // "SHELL=/bin/bash",
     };
 
     if (std.os.linux.setgid(0) != 0) return error.SetgidFailed;
@@ -93,6 +96,7 @@ pub fn nsenter(allocator: std.mem.Allocator, io: std.Io, machine: []const u8, en
         "1000",
         "-G",
         "1000",
+        // "--wd=/var/lib/odoo",
     };
 
     // Convert slices to C-compatible null-terminated pointer array
